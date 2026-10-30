@@ -87,6 +87,9 @@ def distance_to_shape(point, shape) -> float:
 def infer_shape_id(point, shapes, warnings):
     """Find the closest shape to a connector endpoint.
 
+    Text labels are excluded because they are not entities,
+    attributes or relationship diamonds
+
     Returns None when no shape is close enough or when the
     closest candidates are too ambiguous.
     """
@@ -94,11 +97,16 @@ def infer_shape_id(point, shapes, warnings):
     if point is None:
         return None
 
+    valid_kinds = {"entity", "attribute", "relationship"}
+
     candidates = sorted(
         (
             (distance_to_shape(point, shape["geometry"]), shape_id)
             for shape_id, shape in shapes.items()
-            if shape["geometry"] is not None
+            if (
+                shape["kind"] in valid_kinds
+                and shape["geometry"] is not None
+            )
         ),
         key=lambda item: item[0]
     )
@@ -158,6 +166,47 @@ def get_edge_endpoints(edge, shapes, warnings):
         target_id = infer_shape_id(target_point, shapes, warnings)
 
     return source_id, target_id
+
+def get_shape_center(shape):
+
+    geometry = shape["geometry"]
+
+    if geometry is None:
+        return None
+
+    center_x = geometry["x"] + geometry["width"] / 2
+    center_y = geometry["y"] + geometry["height"] / 2
+
+    return center_x, center_y
+
+def point_to_segment_distance(point, start, end):
+    
+    px, py = point
+    x1, y1 = start
+    x2, y2 = end
+
+    dx = x2 - x1
+    dy = y2 - y1
+
+    length_squared = dx * dx + dy * dy
+
+    if length_squared == 0:
+        return math.hypot(px - x1, py - y1)
+
+    # Find the position of the nearest point on the line.
+    t = ((px - x1) * dx + (py - y1) * dy) / length_squared
+
+    # Restrict the nearest point to the segment itself.
+    t = max(0.0, min(1.0, t))
+
+    nearest_x = x1 + t * dx
+    nearest_y = y1 + t * dy 
+
+    return math.hypot(
+        px - nearest_x
+        py - nearest_y
+    )   
+
 
 def parse_drawio_xml(drawio_xml: str) -> ParsedDiagram:
 
