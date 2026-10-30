@@ -167,6 +167,50 @@ def get_edge_endpoints(edge, shapes, warnings):
 
     return source_id, target_id
 
+def get_edge_line(edge, source_id, target_id, shapes):
+    """
+    Return the approximate start and end coordinates of a connector.
+
+    Prefer explicit Draw.io sourcePoint and targetPoint coordinates.
+    If they are missing, use the centers of the connected shapes.
+    """
+    source_point = None
+    target_point = None
+
+    geometry = edge.find("mxGeometry")
+
+    if geometry is not None:
+        for point in geometry.findall("mxPoint"):
+            x = point.get("x")
+            y = point.get("y")
+
+            if x is None or y is None:
+                continue
+
+            try:
+                coordinates = (float(x), float(y))
+            except ValueError:
+                continue
+
+            if point.get("as") == "sourcePoint":
+                source_point = coordinates
+            elif point.get("as") == "targetPoint":
+                target_point = coordinates
+
+    # Use shape centers when explicit connector coordinates
+    # are unavailable.
+    if source_point is None:
+        source_point = get_shape_center(shapes[source_id])
+
+    if target_point is None:
+        target_point = get_shape_center(shapes[target_id])
+
+    if source_point is None or target_point is None:
+        return None
+
+    return source_point, target_point
+            
+
 def get_shape_center(shape):
 
     geometry = shape["geometry"]
@@ -203,10 +247,9 @@ def point_to_segment_distance(point, start, end):
     nearest_y = y1 + t * dy 
 
     return math.hypot(
-        px - nearest_x
-        py - nearest_y
+        px - nearest_x,
+        py - nearest_y,
     )   
-
 
 def parse_drawio_xml(drawio_xml: str) -> ParsedDiagram:
 
@@ -254,6 +297,10 @@ def parse_drawio_xml(drawio_xml: str) -> ParsedDiagram:
                 continue
 
             relationships_by_id[shape_id] = DiagramRelationship(name=shape["name"])
+
+    
+    
+    relationship_connections = []
 
     for edge in cells:
         if edge.get("edge") != "1":
@@ -334,6 +381,124 @@ def parse_drawio_xml(drawio_xml: str) -> ParsedDiagram:
             if entity is not None and relationship is not None:
                 if entity.name not in relationship.entities:
                     relationship.entities.append(entity.name)
+
+                    edge_line = get_edge_line(
+                        edge,
+                        source_id,
+                        target_id,
+                        shapes
+                    )
+
+                    if edge_line is not None:
+                        start, end = edge_line
+
+                        relationship_connections.append({
+                            "relationship_id": relationship_id,
+                            "entity_id": entity_id,
+                            "entity_name": entity.name,
+                            "start": start,
+                            "end": end,
+                        })
+
+    # Match cardinality labels to relationship connectors
+    cardinality_labels = []
+
+    for shape_id, shape in shapes.items():
+        if shape["kind"] != "text":
+            continue
+
+        label = shape["name"].strip().upper()
+
+        if label not in {"1", "M", "N"}:
+            continue
+
+        center = get_shape_center(shape)
+
+        if center is not None:
+            cardinality_labels.append({
+                "shape_id": shape_id,
+                "label": label,
+                "center": center
+            })
+
+    # Maps (relationship ID, entity ID) to its cardinality
+    cardinality_by_connection = {}
+
+    possible_matches = []
+
+    for label_info in cardinality_labels:
+        for connection in relationship_connections:
+            distance = point_to_segment_distance(
+                label_info["center"],
+                connection["start"],
+                connection["end"]
+            )
+
+            possible_matches.append({
+                "distance": distance,
+                "label": label_info,
+                "connection": connection
+            })
+
+    possible_matches.sort(key=lambda item: item["distance"])
+
+    used_labels = set()
+    used_connections = set()
+
+    # Each label and each entity-relationship connection
+    # can be matched at most once.
+    for match in possible_matches:
+        label_info = match["label"]
+        connection = match["connection"]
+        distance = match["distance"]
+
+        label_id = label_info["shape_id"]
+
+        connection_key = (
+            connection["relationship_id"],
+            connection["entity_id"]
+        )
+
+        if label_id in used_labels:
+            continue
+
+        if connection_key in used_connections:
+            continue
+
+        if distance > 60:
+            continue
+
+        cardinality_by_connection[connection_key] = (label_info["label"])
+
+        used_labels.add(label_id)
+        used_connections.add(connection_key)
+
+    # Add cardinalities in the same order as relationship.entities
+    entity_id_by_name = {
+        entity.name: entity_id
+        for entity_id, entity in entities_by_id.items()
+    }
+
+    for relationship_id, relationship in relationships_by_id.items():
+        relationship.cardinalities = []
+
+        for entity_name in relationship.entities:
+            entity_id = entity_id_by_name.get(entity_name)
+
+            cardinality = cardinality_by_connection.get(
+                (relationship_id, entity_id)
+            )
+
+            if cardinality is None:
+                cardinality = "Unknown"
+
+                warnings.append(
+                    f"Could not determine cardinality for entity "
+                    f"'{entity_name}' in relationship"
+                    f"'{relationship.name}'."
+                )
+
+            relationship.cardinalities.append(cardinality)
 
     entities = list(entities_by_id.values())
     relationships = list(relationships_by_id.values())
