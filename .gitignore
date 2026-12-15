@@ -40,3 +40,5 @@ build/
 
 output/
 
+# JetBrains IDEs
+.idea/
