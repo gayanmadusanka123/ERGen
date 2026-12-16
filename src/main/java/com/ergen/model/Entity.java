@@ -26,4 +26,8 @@ public class Entity {
         }
         return null;
     }
+
+    public boolean hasPrimaryKey() {
+        return getPrimaryKey() != null;
+    }
 }
