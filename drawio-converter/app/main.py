@@ -39,3 +39,6 @@ def convert_diagram(request: ConvertRequest):
             status_code=400,
             detail=f"Could not convert Draw.io XML: {exc}",
         )
+
+
+#python -m uvicorn app.main:app --reload --port 8001

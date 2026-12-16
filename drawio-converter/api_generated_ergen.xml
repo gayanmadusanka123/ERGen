@@ -1,27 +1,29 @@
 <database name="generated_db_new" username="postgres" password="1234" host="localhost" port="5433">
     <entity name="Student">
+        <attribute name="phoneNumber" type="String" primaryKey="false" required="true" />
         <attribute name="password" type="String" primaryKey="false" required="true" />
         <attribute name="address" type="String" primaryKey="false" required="true" />
-        <attribute name="Id" type="Long" primaryKey="true" required="true" />
+        <attribute name="id" type="Long" primaryKey="true" required="true" />
+        <attribute name="age" type="String" primaryKey="false" required="true" />
         <attribute name="userName" type="String" primaryKey="false" required="true" />
     </entity>
-    <entity name="Registration &amp; Enrollment">
+    <entity name="RegistrationEnrollment">
         <attribute name="email" type="String" primaryKey="false" required="true" />
         <attribute name="applicationNumber" type="String" primaryKey="true" required="true" />
         <attribute name="faceImage" type="String" primaryKey="false" required="true" />
         <attribute name="selectStudyProgramme" type="String" primaryKey="false" required="true" />
-        <attribute name="Id" type="Long" primaryKey="true" required="true" />
+        <attribute name="id" type="Long" primaryKey="true" required="true" />
     </entity>
-    <entity name="exam">
+    <entity name="Exam">
         <attribute name="examResults" type="String" primaryKey="false" required="true" />
         <attribute name="examLocations" type="String" primaryKey="false" required="true" />
-        <attribute name="Id" type="Long" primaryKey="true" required="true" />
+        <attribute name="id" type="Long" primaryKey="true" required="true" />
     </entity>
-    <entity name="studyProgramme">
-        <attribute name="Id" type="Long" primaryKey="true" required="true" />
+    <entity name="StudyProgramme">
+        <attribute name="id" type="Long" primaryKey="true" required="true" />
         <attribute name="name" type="String" primaryKey="false" required="true" />
     </entity>
-    <relationship type="ManyToOne" from="Student" to="Registration &amp; Enrollment" fieldName="registrationEnrollment" inverseFieldName="students" />
-    <relationship type="ManyToMany" from="Registration &amp; Enrollment" to="exam" fieldName="exams" inverseFieldName="registrationEnrollments" />
-    <relationship type="ManyToOne" from="Student" to="studyProgramme" fieldName="studyProgramme" inverseFieldName="students" />
+    <relationship type="ManyToOne" from="Student" to="RegistrationEnrollment" fieldName="registrationEnrollment" inverseFieldName="students" />
+    <relationship type="ManyToMany" from="RegistrationEnrollment" to="Exam" fieldName="exams" inverseFieldName="registrationEnrollments" />
+    <relationship type="ManyToOne" from="Student" to="StudyProgramme" fieldName="studyProgramme" inverseFieldName="students" />
 </database>

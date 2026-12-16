@@ -3,24 +3,43 @@ import xml.etree.ElementTree as ET
 
 from app.models import ParsedDiagram
 
-def to_camel_case(name: str) -> str:
+def to_pascal_case(name: str) -> str:
     """
-    Convert an entity name into camelCase.
+    Convert a Draw.io entity name into a Java class name.
 
-    Example:
-    Registration & Enrollment -> registrationEnrollment
+    Examples:
+    Registration & Enrollment -> RegistrationEnrollment
+    studyProgramme -> StudyProgramme
+    Student Details -> StudentDetails
     """
     words = re.findall(r"[A-Za-z0-9]+", name)
 
     if not words:
-        return "entity"
+        return "GeneratedEntity"
 
-    if len(words) == 1:
-        return words[0][0].lower() + words[0][1:]
-
-    return words[0].lower() + "".join(
-        word[0].upper() + word[1:] for word in words[1:]
+    result = "".join(
+        word[0].upper() + word[1:]
+        for word in words
     )
+
+    # Java identifiers cannot start with a number.
+    if result[0].isdigit():
+        result = "Entity" + result
+
+    return result
+
+
+def to_camel_case(name: str) -> str:
+    """
+    Convert a name into a Java variable/field name.
+
+    Examples:
+    RegistrationEnrollment -> registrationEnrollment
+    Student Details -> studentDetails
+    """
+    pascal_name = to_pascal_case(name)
+
+    return pascal_name[0].lower() + pascal_name[1:]
 
 def pluralize(word: str) -> str:
     """
@@ -48,7 +67,11 @@ def normalize_cardinality(value: str) -> str:
 
     return "UNKNOWN"
 
-def generate_relationship(relationship, warnings: list[str]):
+def generate_relationship(
+        relationship, 
+        warnings: list[str],
+        entity_name_map: dict[str, str]
+    ):
 
     if len(relationship.entities) != 2:
         warnings.append(
@@ -109,16 +132,23 @@ def generate_relationship(relationship, warnings: list[str]):
         )
         return None
 
-    field_name = to_camel_case(to_entity)
-    inverse_field_name = pluralize(to_camel_case(from_entity))
+    print("\n--- LOOKING UP RELATIONSHIP ---")
+    print("From:", repr(from_entity))
+    print("Available keys:", list(entity_name_map.keys()))
+
+    normalized_from = entity_name_map[from_entity]
+    normalized_to = entity_name_map[to_entity]
+
+    field_name = to_camel_case(normalized_to)
+    inverse_field_name = pluralize(to_camel_case(normalized_from))
 
     if relationship_type == "ManyToMany":
         field_name = pluralize(field_name)
 
     return {
         "type": relationship_type,
-        "from": from_entity,
-        "to": to_entity,
+        "from": normalized_from,
+        "to": normalized_to,
         "fieldName": field_name,
         "inverseFieldName": inverse_field_name
     }
@@ -133,6 +163,27 @@ def write_ergen_xml(
 ):
 
     warnings = list(parsed_diagram.warnings)
+
+    # Map original Draw.io entity names to normalized Java class names.
+    entity_name_map = {}
+
+    used_entity_names = set()
+
+    for entity in parsed_diagram.entities:
+
+        normalized_name = to_pascal_case(entity.name)
+
+        if normalized_name in used_entity_names:
+            raise ValueError(
+                f"Entity name conflict: '{entity.name}' becomes "
+                f"'{normalized_name}', which is already used by another entity."
+            )
+
+        used_entity_names.add(normalized_name)
+        entity_name_map[entity.name] = normalized_name
+
+    print("\n--- ENTITY NAME MAP ---")
+    print(entity_name_map)
 
     root = ET.Element(
         "database", 
@@ -150,44 +201,29 @@ def write_ergen_xml(
         entity_element = ET.SubElement(
             root,
             "entity",
-            {"name": entity.name}
+            {"name": entity_name_map[entity.name]}
         )
 
         seen_attributes = set()
 
         for attribute in entity.attributes:
 
-            # Check for duplicate attribute names.
-            if attribute.name in seen_attributes:
+            attribute_name = to_camel_case(attribute.name)
+
+            if attribute_name in seen_attributes:
                 warnings.append(
-                    f"Duplicate attribute '{attribute.name}' "
-                    f"found in entity '{entity.name}'."
+                    f"Attribute name conflict: '{attribute.name}' "
+                    f"in entity '{entity.name}' becomes '{attribute_name}'."
                 )
                 continue
 
-            seen_attributes.add(attribute.name)
-
-            # Derived attributes should not be stored as normal columns
-            if attribute.derived:
-                warnings.append(
-                    f"Derived attribute '{attribute.name}' in '{entity.name}' "
-                    "was skipped because ERGen does not support derived attributes."
-                )
-                continue
-
-            # Multivalued attributes need a separate database mapping.
-            if attribute.multivalued:
-                warnings.append(
-                    f"Multivalued attribute '{attribute.name}' in '{entity.name}' "
-                    "was skipped because ERGen does not support multivalued attributes."
-                )
-                continue
+            seen_attributes.add(attribute_name)
 
             ET.SubElement(
                 entity_element,
                 "attribute",
                 {
-                    "name": attribute.name,
+                    "name": attribute_name,
                     "type": attribute.data_type,
                     "primaryKey": str(attribute.primary_key).lower(),
                     "required": str(attribute.required).lower()
@@ -210,7 +246,8 @@ def write_ergen_xml(
 
         relationship_data = generate_relationship(
             relationship,
-            warnings
+            warnings,
+            entity_name_map
         )
 
         if relationship_data is not None:
