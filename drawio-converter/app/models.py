@@ -34,6 +34,7 @@ class DiagramRelationship(BaseModel):
 class ParsedDiagram(BaseModel):
     entities: list[DiagramEntity] = Field(default_factory=list)
     relationships: list[DiagramRelationship] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 class ConvertResponse(BaseModel):
     er_xml: str
