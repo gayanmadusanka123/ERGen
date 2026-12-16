@@ -44,3 +44,34 @@ output/
 .idea/
 
 __pycache__/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build and distribution
+dist/
+*.egg-info/
+
+# Logs
+*.log
+
+# Node / Angular dependencies and builds
+node_modules/
+.angular/
