@@ -42,3 +42,5 @@ output/
 
 # JetBrains IDEs
 .idea/
+
+__pycache__/
