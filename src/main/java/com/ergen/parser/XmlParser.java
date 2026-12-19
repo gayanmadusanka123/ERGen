@@ -23,10 +23,14 @@ public class XmlParser {
     private DocumentBuilder builder;
     private Document document;
 
-    public XmlParser() throws ParserConfigurationException, IOException, SAXException {
+    public XmlParser() throws ParserConfigurationException, IOException, SAXException{
+        this("input/model.xml");
+    }
+
+    public XmlParser(String xmlPath) throws ParserConfigurationException, IOException, SAXException {
         factory = DocumentBuilderFactory.newInstance();
         builder = factory.newDocumentBuilder();
-        document = builder.parse(new File("input/model.xml"));
+        document = builder.parse(new File(xmlPath));
     }
 
     public List<Entity> getEntities(){

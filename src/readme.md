@@ -6,3 +6,19 @@ mvn clean package -DskipTests
 
 Get-ChildItem .\target\*.jar
 confirms Maven generated the JAR file
+
+to run the executable JAR\
+E:\ERGen\
+java -jar target\ERGen-1.0-SNAPSHOT.jar
+
+add a jar file\
+mvn clean package -DskipTests
+
+check it\
+Get-ChildItem target\*.jar
+
+to run the executable jar file\
+java -jar target\ERGen-1.0-SNAPSHOT.jar
+
+build the java docker image\
+docker build -t ergen-java-generator:1.0 .

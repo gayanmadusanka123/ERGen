@@ -1,0 +1,17 @@
+.git/
+.idea/
+.vscode/
+
+target/
+output/
+
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+**/venv/
+
+**/.env
+**/.env.*
+!**/.env.example
+
+drawio-converter/.pytest_cache/
