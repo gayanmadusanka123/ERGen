@@ -21,7 +21,13 @@ import java.util.Map;
 public class Main {
     public static void main(String[] args) throws ParserConfigurationException, IOException, SAXException {
         try{
+            String xmlPath = System.getenv().getOrDefault(
+                    "ERGEN_INPUT_XML",
+                    "input/model.xml"
+            );
+
             XmlParser parser = new XmlParser();
+
             List<Entity> entities = parser.getEntities();
             List<Relationship> relationships = parser.getRelationships();
             List<Postgres> postgres = parser.getDatabase();
