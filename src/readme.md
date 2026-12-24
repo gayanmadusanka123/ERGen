@@ -22,3 +22,6 @@ java -jar target\ERGen-1.0-SNAPSHOT.jar
 
 build the java docker image\
 docker build -t ergen-java-generator:1.0 .
+
+make sure java generator exists\
+docker images ergen-java-generator 
