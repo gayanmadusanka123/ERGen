@@ -20,7 +20,7 @@ public class AIPlannerClient {
 
     public AIPlannerClient() {
         this(System.getenv().getOrDefault(
-                "AI_PLANNER-URL",
+                "AI_PLANNER_URL",
                 "http://127.0.0.1:8000/plan"
         ));
     }

@@ -25,3 +25,12 @@ docker build -t ergen-java-generator:1.0 .
 
 make sure java generator exists\
 docker images ergen-java-generator 
+
+to run the Generator docker container\
+docker run --rm `
+  --name ergen-java-container `
+-v "${PWD}/input:/app/input" `
+  -v "${PWD}/output:/app/output" `
+-e ERGEN_INPUT_XML=/app/input/model.xml `
+  -e AI_PLANNER_URL=http://host.docker.internal:8000/plan `
+ergen-java-generator:1.0
