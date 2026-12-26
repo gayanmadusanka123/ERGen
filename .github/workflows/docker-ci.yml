@@ -1,0 +1,46 @@
+name: ERGen Docker CI
+
+on:
+  push:
+    branches:
+      - develop
+
+  pull_request:
+    branches:
+      - develop
+
+jobs:
+  docker-build:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Java Generator
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: ergen-java-generator:latest
+
+      - name: Build AI Planner
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-service
+          file: ./ai-service/Dockerfile
+          push: false
+          tags: ergen-ai-service:latest
+
+      - name: Build Draw.io Converter
+        uses: docker/build-push-action@v6
+        with:
+          context: ./drawio-converter
+          file: ./drawio-converter/Dockerfile
+          push: false
+          tags: ergen-drawio-converter:latest
