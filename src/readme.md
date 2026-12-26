@@ -34,3 +34,10 @@ docker run --rm `
 -e ERGEN_INPUT_XML=/app/input/model.xml `
   -e AI_PLANNER_URL=http://host.docker.internal:8000/plan `
 ergen-java-generator:1.0
+
+verify docker compose can see the services\
+git check-ignore .env
+docker compose config --services
+
+build all three services\
+docker compose build
