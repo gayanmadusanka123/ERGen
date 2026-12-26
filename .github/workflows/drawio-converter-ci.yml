@@ -1,0 +1,37 @@
+
+name: ERGen Draw.io Converter CI
+
+on:
+  push:
+    branches:
+      - develop
+
+  pull_request:
+    branches:
+      - develop
+
+jobs:
+  drawio-converter-test:
+    name: Test Draw.io Converter
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: drawio-converter
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: drawio-converter/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
