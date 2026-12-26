@@ -6,13 +6,6 @@ from .models import UISpecification
 # to run the fastapi
 # python -m uvicorn main:app --reload
 
-
-# Initialize the Gemini client
-client = instructor.from_provider(
-    "google/gemini-3.5-flash-lite"
-)
-
-
 def generate_ui_specification(
     user_description: str,
     er_model: dict,
@@ -64,6 +57,11 @@ IMPORTANT RULES:
 15. Do not generate source code. Return only the
     structured UI specification.
 """
+
+    # Initialize the Gemini client
+    client = instructor.from_provider(
+        "google/gemini-3.5-flash-lite"
+    )
 
     response = client.chat.completions.create(
         response_model=UISpecification,
