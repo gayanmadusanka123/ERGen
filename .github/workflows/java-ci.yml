@@ -1,0 +1,36 @@
+
+name: ERGen Java CI
+
+# Run this workflow when code is pushed to develop
+# or when a pull request targets develop.
+on:
+  push:
+    branches:
+      - develop
+
+  pull_request:
+    branches:
+      - develop
+
+jobs:
+  java-build:
+    name: Build and Test Java Generator
+
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Download the repository source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Step 2: Install Java 21
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # Step 3: Build the project and execute tests
+      - name: Build and run tests
+        run: mvn --batch-mode clean verify
