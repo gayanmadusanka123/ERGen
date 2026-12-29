@@ -59,6 +59,7 @@ public class AngularGenerator {
         generateModels(entities);
         generateServices(entities);
         generateRootTemplate();
+        generateGlobalStyles();
 
         List<UIPage> supportedPages = new ArrayList<>();
         Set<String> usedRoutes = new HashSet<>();
@@ -282,6 +283,24 @@ public class AngularGenerator {
 
         template.process(data, writer);
         writer.close();
+
+        System.out.println("Generated: " + outputFile.getPath());
+    }
+
+    private void generateGlobalStyles() throws Exception {
+
+        Template template = configuration.getTemplate("angular/styles.css.ftl");
+
+        File outputDirectory = new File("output/frontend/src");
+        outputDirectory.mkdirs();
+
+        Map<String, Object> data = new HashMap<>();
+
+        File outputFile = new File(outputDirectory, "styles.css");
+
+        try (Writer writer = new FileWriter(outputFile)) {
+            template.process(data, writer);
+        }
 
         System.out.println("Generated: " + outputFile.getPath());
     }
