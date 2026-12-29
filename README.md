@@ -118,7 +118,7 @@ You will also need a Google Gemini API key to use the AI planning service.
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/ERGen.git
+git clone https://github.com/gayanmadusanka123/ERGen.git
 ```
 
 ```bash
